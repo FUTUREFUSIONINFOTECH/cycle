@@ -24,23 +24,23 @@ export function DesktopMonitorFrame({
 }: DesktopMonitorFrameProps) {
   if (expanded) {
     return (
-      <div className="w-full h-[calc(100vh-76px)] rounded-xl overflow-hidden border border-[var(--ch-border)] bg-[var(--ch-canvas)] flex flex-col shadow-lg">
-        <div className="h-9 px-3 bg-[var(--ch-surface)] border-b border-[var(--ch-border)] flex items-center justify-between gap-3 shrink-0">
+      <div className="w-full h-[calc(100vh-76px)] rounded-xl overflow-hidden border border-black bg-[var(--ch-canvas)] flex flex-col shadow-2xl">
+        <div className="h-9 px-3 bg-black border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-400/90" />
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400/90" />
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/90" />
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[var(--ch-surface-2)] text-[11px] text-[var(--ch-text-muted)] truncate font-mono-num">
-              <Lock className="w-2.5 h-2.5 shrink-0" />
+            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-zinc-900 border border-white/10 text-[11px] text-zinc-300 truncate font-mono-num">
+              <Lock className="w-2.5 h-2.5 shrink-0 text-zinc-400" />
               <span className="truncate">{url}</span>
             </div>
           </div>
           <button
             type="button"
             onClick={onToggleExpand}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-[var(--ch-text)] hover:bg-[var(--ch-surface-2)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-zinc-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Minimize2 className="w-3.5 h-3.5" />
             <span>Monitor Frame</span>
@@ -53,34 +53,34 @@ export function DesktopMonitorFrame({
 
   return (
     <div className={`w-full mx-auto flex flex-col items-center ${compact ? 'max-w-[740px]' : 'max-w-[1040px]'}`}>
-      {/* Monitor Outer Bezel */}
-      <div className="w-full rounded-[20px] bg-[#1a1d20] p-[11px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] ring-1 ring-white/10">
+      {/* Monitor Outer Bezel (Pure Matte Black) */}
+      <div className="w-full rounded-[20px] bg-black p-[11px] shadow-[0_26px_65px_-18px_rgba(0,0,0,0.65)] ring-1 ring-white/10">
         {/* Top Webcam Dot */}
         <div className="flex items-center justify-center pb-[6px]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#3a4046] ring-1 ring-white/10" />
+          <span className="w-1.5 h-1.5 rounded-full bg-zinc-800 ring-1 ring-white/15" />
         </div>
 
         {/* Screen Inner Canvas */}
         <div
-          className={`w-full rounded-[10px] overflow-hidden bg-[var(--ch-canvas)] flex flex-col border border-black/30 ${
+          className={`w-full rounded-[10px] overflow-hidden bg-[var(--ch-canvas)] flex flex-col border border-black ${
             compact ? 'h-[520px]' : 'h-[580px] sm:h-[600px]'
           }`}
         >
-          {/* Subtle Browser Window Bar */}
-          <div className="h-8 px-3 bg-[var(--ch-surface)] border-b border-[var(--ch-border)] flex items-center justify-between gap-2 shrink-0">
+          {/* Sleek Black Browser Window Bar */}
+          <div className="h-8 px-3 bg-black border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-400/85" />
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/85" />
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/85" />
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-400/90" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/90" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/90" />
             </div>
-            <div className="flex items-center gap-1.5 px-3 py-0.5 rounded-md bg-[var(--ch-surface-2)] text-[10px] text-[var(--ch-text-muted)] max-w-[60%] truncate font-mono-num">
-              <Lock className="w-2.5 h-2.5 shrink-0 opacity-70" />
+            <div className="flex items-center gap-1.5 px-3 py-0.5 rounded-md bg-zinc-900 border border-white/10 text-[10px] text-zinc-300 max-w-[60%] truncate font-mono-num">
+              <Lock className="w-2.5 h-2.5 shrink-0 text-zinc-400" />
               <span className="truncate">{url}</span>
             </div>
             <button
               type="button"
               onClick={onToggleExpand}
-              className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium text-[var(--ch-text-muted)] hover:text-[var(--ch-text)] hover:bg-[var(--ch-surface-2)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium text-zinc-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Expand to full view"
             >
               <Maximize2 className="w-3 h-3" />
@@ -94,13 +94,13 @@ export function DesktopMonitorFrame({
 
         {/* Monitor Bottom Chin */}
         <div className="h-6 flex items-center justify-center">
-          <span className="text-[10px] font-medium tracking-[0.18em] text-[#8c949c]">{label.toUpperCase()}</span>
+          <span className="text-[10px] font-medium tracking-[0.18em] text-zinc-400">{label.toUpperCase()}</span>
         </div>
       </div>
 
-      {/* Realistic Brushed Stand Neck & Base */}
-      <div className="w-24 h-7 bg-gradient-to-b from-[#2b3035] to-[#c7cdd3] dark:from-[#1f2428] dark:to-[#3f464d] shadow-inner" />
-      <div className="w-56 h-2.5 rounded-full bg-gradient-to-b from-[#d5dbe0] to-[#98a1a8] dark:from-[#4a525a] dark:to-[#22272b] shadow-md" />
+      {/* Realistic Matte Black Stand Neck & Base */}
+      <div className="w-24 h-7 bg-gradient-to-b from-black via-zinc-900 to-black shadow-inner border-x border-white/5" />
+      <div className="w-56 h-2.5 rounded-full bg-gradient-to-b from-zinc-800 to-black ring-1 ring-white/10 shadow-lg" />
     </div>
   );
 }
