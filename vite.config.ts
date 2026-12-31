@@ -9,24 +9,27 @@ export default defineConfig(() => {
   const rootDir = process.cwd();
 
   return {
-    // Default to root path '/' for AI Studio hosting; override with VITE_BASE_PATH (e.g. '/cycle/') for subpath deploys.
-    base: process.env.VITE_BASE_PATH || '/',
+    // GitHub Pages subpath deployment
+    // AI Studio can override using VITE_BASE_PATH
+    base: process.env.VITE_BASE_PATH || '/cycle/',
 
     plugins: [
       react(),
       tailwindcss(),
 
-      // Copy unbundled source assets into dist.
+      // Copy unbundled source assets into dist
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
 
         closeBundle() {
           const distDir = path.resolve(rootDir, 'dist');
+
           const srcAssets = path.resolve(
             rootDir,
             'src/assets'
           );
+
           const distAssets = path.resolve(
             distDir,
             'src/assets'
@@ -78,7 +81,7 @@ export default defineConfig(() => {
       host: '0.0.0.0',
       port: 3000,
       allowedHosts: true as const,
-      // Preserve AI Studio HMR configuration.
+
       hmr: process.env.DISABLE_HMR !== 'true',
 
       watch:
