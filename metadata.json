@@ -1,0 +1,6 @@
+{
+  "name": "CycleHub",
+  "description": "Multi-seller standard bicycle marketplace, retail operations, service management, Super Admin portal, and in-store POS platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

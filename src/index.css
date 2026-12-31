@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   CycleHub Multi-Theme Color System (8 curated professional brand palettes)
+   ========================================================================== */
+
+:root,
+[data-theme="emerald"] {
+  --ch-canvas: #f6f7f5;
+  --ch-stage: #e8ebe6;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #eff1ed;
+  --ch-border: #dbe0d8;
+  --ch-text: #141c17;
+  --ch-text-muted: #526056;
+  --ch-accent: #0f5f3c;
+  --ch-accent-hover: #0a4a2e;
+  --ch-accent-soft: #e3f1ea;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #c05621;
+  --ch-secondary-soft: #fbeee6;
+}
+
+[data-theme="cobalt"] {
+  --ch-canvas: #f4f7fb;
+  --ch-stage: #e3eaf4;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #edf2f9;
+  --ch-border: #d5dfed;
+  --ch-text: #101828;
+  --ch-text-muted: #4b5c77;
+  --ch-accent: #1d4ed8;
+  --ch-accent-hover: #1e40af;
+  --ch-accent-soft: #e5edff;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #b45309;
+  --ch-secondary-soft: #fef3e2;
+}
+
+[data-theme="crimson"] {
+  --ch-canvas: #faf7f6;
+  --ch-stage: #eee6e4;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #f4eeec;
+  --ch-border: #e4d8d5;
+  --ch-text: #1c1514;
+  --ch-text-muted: #645350;
+  --ch-accent: #b91c1c;
+  --ch-accent-hover: #991b1b;
+  --ch-accent-soft: #fce8e8;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #334155;
+  --ch-secondary-soft: #ebeff4;
+}
+
+[data-theme="indigo"] {
+  --ch-canvas: #f6f6fb;
+  --ch-stage: #e7e6f3;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #efeff8;
+  --ch-border: #dad9ec;
+  --ch-text: #18172d;
+  --ch-text-muted: #535275;
+  --ch-accent: #4338ca;
+  --ch-accent-hover: #3730a3;
+  --ch-accent-soft: #e9e8fd;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #be123c;
+  --ch-secondary-soft: #fce7ee;
+}
+
+[data-theme="terracotta"] {
+  --ch-canvas: #faf6f2;
+  --ch-stage: #eee6dd;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #f4ede6;
+  --ch-border: #e4d8cb;
+  --ch-text: #221914;
+  --ch-text-muted: #675549;
+  --ch-accent: #c2410c;
+  --ch-accent-hover: #9a3412;
+  --ch-accent-soft: #fdece3;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #0f766e;
+  --ch-secondary-soft: #e1f4f2;
+}
+
+[data-theme="teal"] {
+  --ch-canvas: #f3f8f7;
+  --ch-stage: #e1ecea;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #e9f2f0;
+  --ch-border: #cfe0dd;
+  --ch-text: #0f201f;
+  --ch-text-muted: #46605d;
+  --ch-accent: #0f766e;
+  --ch-accent-hover: #115e59;
+  --ch-accent-soft: #dff3f1;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #b45309;
+  --ch-secondary-soft: #fef2e1;
+}
+
+[data-theme="plum"] {
+  --ch-canvas: #f9f5fa;
+  --ch-stage: #ece4ef;
+  --ch-surface: #ffffff;
+  --ch-surface-2: #f3ecf6;
+  --ch-border: #e0d4e6;
+  --ch-text: #1f1428;
+  --ch-text-muted: #5d4d6b;
+  --ch-accent: #7e22ce;
+  --ch-accent-hover: #6b21a8;
+  --ch-accent-soft: #f2e5fc;
+  --ch-accent-fg: #ffffff;
+  --ch-secondary: #0f766e;
+  --ch-secondary-soft: #e1f4f2;
+}
+
+[data-theme="carbon"] {
+  --ch-canvas: #0f1315;
+  --ch-stage: #080b0c;
+  --ch-surface: #171c20;
+  --ch-surface-2: #1f262b;
+  --ch-border: #2c353c;
+  --ch-text: #eef3f5;
+  --ch-text-muted: #98a6af;
+  --ch-accent: #2dd4bf;
+  --ch-accent-hover: #14b8a6;
+  --ch-accent-soft: #133532;
+  --ch-accent-fg: #081211;
+  --ch-secondary: #f59e0b;
+  --ch-secondary-soft: #33240d;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+    background-color: var(--ch-stage);
+    color: var(--ch-text);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Bricolage Grotesque", "Noto Sans Tamil", system-ui, sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars inside monitor & mobile frames */
+.frame-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ch-border) transparent;
+}
+.frame-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.frame-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.frame-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--ch-border);
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Thermal receipt print support */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #thermal-receipt-printable,
+  #thermal-receipt-printable * {
+    visibility: visible;
+  }
+  #thermal-receipt-printable {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    background: white;
+    color: black;
+    padding: 8px;
+  }
+}
