@@ -76,9 +76,9 @@ export function AdminReportsTab() {
     Units: products.filter((p) => p.category === cat).reduce((s, p) => s + p.stock, 0),
   }));
 
-  const handleDownloadPdf = () => {
-    const label = branchFilter === 'All' ? 'All 5 CycleHub Branches' : branches.find((b) => b.id === branchFilter)?.name ?? 'Branch';
-    downloadBusinessReportPdf({
+  const handleDownloadPdf = async () => {
+    const label = branchFilter === 'All' ? 'All 5 CYCLE Branches' : branches.find((b) => b.id === branchFilter)?.name ?? 'Branch';
+    await downloadBusinessReportPdf({
       branchLabel: label,
       orders: filteredOrders,
       purchases: filteredPurchases,

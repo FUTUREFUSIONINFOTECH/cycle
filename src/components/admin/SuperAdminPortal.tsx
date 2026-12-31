@@ -23,13 +23,16 @@ import {
   Truck,
   UserCircle,
   UserCog,
+  Wallet,
   Wrench,
 } from 'lucide-react';
 import { useCycleHub } from '../../context/CycleHubContext';
 import { getTranslations } from '../../data/i18n';
 import { RELEASE_1_CATEGORIES } from '../../data/seedData';
 import { OrderStatus, Product, ServiceStatus, StaffRole } from '../../types/cyclehub';
+import { AppBrandLogo } from '../shared/AppBrandLogo';
 import { AvatarBadge } from '../shared/AvatarBadge';
+import { FutureFusionBadge } from '../shared/FutureFusionBrand';
 import { SafeImage } from '../shared/SafeImage';
 import { compressImageFile, formatINR, getFinalPrice } from '../shared/format';
 import { ProductFormModal } from './ProductFormModal';
@@ -42,6 +45,7 @@ type AdminTab =
   | 'stock'
   | 'purchases'
   | 'orders'
+  | 'shifts'
   | 'staff'
   | 'services'
   | 'reviews'
@@ -58,6 +62,8 @@ export function SuperAdminPortal() {
     purchases,
     stockMovements,
     orders,
+    posShifts,
+    lastHandoverByBranch,
     services,
     reviews,
     staff,
@@ -104,7 +110,7 @@ export function SuperAdminPortal() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authDesignation, setAuthDesignation] = useState('Managing Director');
-  const [authCompany, setAuthCompany] = useState('CycleHub Retail Pvt. Ltd.');
+  const [authCompany, setAuthCompany] = useState('CYCLE — Friend of Nature');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -171,11 +177,8 @@ export function SuperAdminPortal() {
         <div className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-12 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] overflow-hidden shadow-xl">
           <div className="md:col-span-5 bg-[var(--ch-accent)] text-[var(--ch-accent-fg)] p-6 flex flex-col justify-between">
             <div>
-              <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center mb-3">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <p className="font-display text-xl font-bold tracking-tight">CycleHub Admin</p>
-              <p className="text-xs opacity-85 mt-1">Headquarters Control Center · {branches.length} Branches</p>
+              <AppBrandLogo variant="onAccent" subtitle={`Super Admin · ${branches.length} Branches`} />
+              <p className="text-xs opacity-85 mt-3">Headquarters Control Center · Friend of Nature</p>
             </div>
             <div className="my-6 space-y-2 text-xs">
               <p className="font-semibold opacity-95">Demo Admin Credentials:</p>
@@ -304,6 +307,7 @@ export function SuperAdminPortal() {
     ['stock', t.admin.stock, Boxes],
     ['purchases', t.admin.purchases, Truck],
     ['orders', t.admin.orders, ShoppingCart],
+    ['shifts', language === 'ta' ? 'ஷிஃப்ட் & கேஷ்' : 'Shifts & Cash', Wallet],
     ['staff', t.admin.staff, UserCog],
     ['services', t.admin.services, Wrench],
     ['reviews', t.admin.reviews, MessageSquareHeart],
@@ -325,9 +329,8 @@ export function SuperAdminPortal() {
     <div className="min-h-full flex flex-col md:flex-row bg-[var(--ch-canvas)] text-[var(--ch-text)]">
       {/* Sidebar */}
       <aside className="md:w-56 shrink-0 bg-[var(--ch-surface)] border-b md:border-b-0 md:border-r border-[var(--ch-border)] flex flex-col">
-        <div className="h-14 px-4 border-b border-[var(--ch-border)] flex flex-col justify-center">
-          <span className="font-display text-sm font-bold">CycleHub Admin</span>
-          <span className="text-[10px] text-[var(--ch-text-muted)]">1 Shop · {branches.length} Branches</span>
+        <div className="h-[72px] px-3.5 border-b border-[var(--ch-border)] flex items-center">
+          <AppBrandLogo variant="sidebar" subtitle={`Admin · ${branches.length} Branches`} />
         </div>
         <nav className="p-2 flex md:flex-col gap-0.5 overflow-x-auto no-scrollbar flex-1">
           {navItems.map(([key, label, Icon]) => (
@@ -389,7 +392,7 @@ export function SuperAdminPortal() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl border border-[var(--ch-border)] bg-[var(--ch-surface)]">
                   <div className="flex justify-between items-center mb-3">
-                    <h2 className="font-display text-sm font-bold">Branches under CycleHub</h2>
+                    <h2 className="font-display text-sm font-bold">Branches under CYCLE</h2>
                     <button type="button" onClick={() => setTab('stock')} className="text-[11px] font-semibold text-[var(--ch-accent)] cursor-pointer">Manage stock →</button>
                   </div>
                   <div className="divide-y divide-[var(--ch-border)]">
@@ -542,7 +545,7 @@ export function SuperAdminPortal() {
                   }}
                   className="p-4 rounded-xl border border-[var(--ch-border)] bg-[var(--ch-surface)] space-y-2.5 text-xs"
                 >
-                  <p className="font-display text-xs font-bold">Add branch under CycleHub store</p>
+                  <p className="font-display text-xs font-bold">Add branch under CYCLE store</p>
                   <div className="flex gap-2">
                     <input value={brName} onChange={(e) => setBrName(e.target.value)} placeholder="Branch name (e.g. Velachery Hub)" className="flex-1 h-9 px-2.5 rounded-lg border border-[var(--ch-border)] bg-[var(--ch-canvas)]" />
                     <input value={brCity} onChange={(e) => setBrCity(e.target.value)} placeholder="City" className="w-28 h-9 px-2.5 rounded-lg border border-[var(--ch-border)] bg-[var(--ch-canvas)]" />
@@ -728,30 +731,156 @@ export function SuperAdminPortal() {
                       <th className="text-left px-3 py-2.5">Customer / Cashier</th>
                       <th className="text-left px-3 py-2.5">Branch</th>
                       <th className="text-left px-3 py-2.5">Channel</th>
+                      <th className="text-left px-3 py-2.5">Rating</th>
                       <th className="text-right px-3 py-2.5">Total</th>
                       <th className="text-left px-4 py-2.5">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--ch-border)]">
-                    {visibleOrders.map((o) => (
-                      <tr key={o.id}>
-                        <td className="px-4 py-2.5 font-mono-num font-bold">{o.id}</td>
-                        <td className="px-3 py-2.5">{o.customerName}{o.cashierName ? ` · POS: ${o.cashierName}` : ''}</td>
-                        <td className="px-3 py-2.5 text-[var(--ch-text-muted)]">{o.branchName}</td>
-                        <td className="px-3 py-2.5 font-medium">{o.channel} · {o.paymentMethod}</td>
-                        <td className="px-3 py-2.5 text-right font-mono-num font-bold">{formatINR(o.total)}</td>
-                        <td className="px-4 py-2.5">
-                          <select value={o.status} onChange={(e) => updateOrderStatus(o.id, e.target.value as OrderStatus)} className="h-7 px-2 rounded border border-[var(--ch-border)] bg-[var(--ch-canvas)] text-xs">
-                            {['Order Created', 'Accepted', 'Packed', 'Dispatched', 'Delivered', 'Cancelled'].map((st) => <option key={st} value={st}>{st}</option>)}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
+                    {visibleOrders.map((o) => {
+                      const ordRev = reviews.find((r) => r.orderId === o.id);
+                      return (
+                        <tr key={o.id}>
+                          <td className="px-4 py-2.5 font-mono-num font-bold">{o.id}</td>
+                          <td className="px-3 py-2.5">{o.customerName}{o.cashierName ? ` · POS: ${o.cashierName}` : ''}</td>
+                          <td className="px-3 py-2.5 text-[var(--ch-text-muted)]">{o.branchName}</td>
+                          <td className="px-3 py-2.5 font-medium">{o.channel} · {o.paymentMethod}</td>
+                          <td className="px-3 py-2.5">
+                            {ordRev ? (
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono-num font-bold text-[10px]"
+                                title={ordRev.title}
+                              >
+                                <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                                {ordRev.rating}.0
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-[var(--ch-text-muted)]">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono-num font-bold">{formatINR(o.total)}</td>
+                          <td className="px-4 py-2.5">
+                            <select value={o.status} onChange={(e) => updateOrderStatus(o.id, e.target.value as OrderStatus)} className="h-7 px-2 rounded border border-[var(--ch-border)] bg-[var(--ch-canvas)] text-xs">
+                              {['Order Created', 'Accepted', 'Packed', 'Dispatched', 'Delivered', 'Cancelled'].map((st) => <option key={st} value={st}>{st}</option>)}
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
           )}
+
+          {tab === 'shifts' && (() => {
+            const openShifts = posShifts.filter((sh) => sh.status === 'Open');
+            const closedShifts = posShifts.filter((sh) => sh.status === 'Closed');
+            const totalCashCollected = posShifts.reduce((s, sh) => s + sh.cashSales, 0);
+            const netVariance = closedShifts.reduce((s, sh) => s + (sh.variance ?? 0), 0);
+            return (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  <StatCard label="Active Open Shifts" value={String(openShifts.length)} note="Live POS counters" />
+                  <StatCard label="Completed Handovers" value={String(closedShifts.length)} note="Logged shift closes" />
+                  <StatCard label="Shift Cash Sales" value={formatINR(totalCashCollected)} note="Cash + Split cash parts" />
+                  <StatCard
+                    label="Net Handover Variance"
+                    value={`${netVariance > 0 ? '+' : netVariance < 0 ? '-' : ''}${formatINR(Math.abs(netVariance))}`}
+                    note={netVariance === 0 ? 'Balanced (சமம்)' : netVariance > 0 ? 'Surplus (அதிகம்)' : 'Shortage (குறைவு)'}
+                  />
+                </div>
+
+                {/* Current Counter Handover Balance by Branch */}
+                <div className="p-4 rounded-xl border border-[var(--ch-border)] bg-[var(--ch-surface)]">
+                  <p className="font-display text-xs font-bold mb-2.5">Latest Counter Cash by Branch (Next Shift Opening Balance)</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                    {branches.map((br) => (
+                      <div key={br.id} className="p-2.5 rounded-lg bg-[var(--ch-canvas)] border border-[var(--ch-border)]">
+                        <p className="text-[10px] text-[var(--ch-text-muted)] truncate">{br.name}</p>
+                        <p className="font-mono-num text-sm font-bold text-[var(--ch-accent)] mt-0.5">
+                          {formatINR(lastHandoverByBranch[br.id] ?? 0)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Full Shift & Cash Handover Ledger */}
+                <div className="rounded-xl border border-[var(--ch-border)] bg-[var(--ch-surface)] overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-[var(--ch-surface-2)] border-b border-[var(--ch-border)] text-[var(--ch-text-muted)]">
+                      <tr>
+                        <th className="text-left px-4 py-2.5">Shift / Staff</th>
+                        <th className="text-left px-3 py-2.5">Branch &amp; Time</th>
+                        <th className="text-right px-3 py-2.5">Prev / Open</th>
+                        <th className="text-right px-3 py-2.5">Cash Sales</th>
+                        <th className="text-right px-3 py-2.5">Expected</th>
+                        <th className="text-right px-3 py-2.5">Counted</th>
+                        <th className="text-left px-4 py-2.5">Status / Variance</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--ch-border)]">
+                      {posShifts.map((sh) => {
+                        const isOpen = sh.status === 'Open';
+                        const varAmt = sh.variance ?? 0;
+                        const varCls =
+                          sh.varianceStatus === 'Matched'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                            : sh.varianceStatus === 'Surplus'
+                              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
+                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-400';
+                        return (
+                          <tr key={sh.id}>
+                            <td className="px-4 py-2.5">
+                              <p className="font-mono-num font-bold">{sh.id}</p>
+                              <p className="text-[11px] text-[var(--ch-text-muted)]">{sh.staffName} · {sh.billsCount} bills</p>
+                            </td>
+                            <td className="px-3 py-2.5 text-[11px]">
+                              <p className="font-medium">{sh.branchName}</p>
+                              <p className="text-[10px] font-mono-num text-[var(--ch-text-muted)]">
+                                {sh.openedAt}{sh.closedAt ? ` → ${sh.closedAt}` : ' (Live)'}
+                              </p>
+                              {sh.handoverNote && (
+                                <p className="text-[10px] text-[var(--ch-text-muted)] italic mt-0.5 max-w-[220px] truncate">
+                                  &ldquo;{sh.handoverNote}&rdquo;
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono-num whitespace-nowrap">
+                              <p className="font-semibold">{formatINR(sh.openingCash)}</p>
+                              <p className="text-[10px] text-[var(--ch-text-muted)]">prev {formatINR(sh.previousHandoverCash)}</p>
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono-num font-semibold text-[var(--ch-accent)] whitespace-nowrap">
+                              +{formatINR(sh.cashSales)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono-num font-bold whitespace-nowrap">
+                              {formatINR(sh.expectedClosingCash)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono-num font-bold whitespace-nowrap">
+                              {typeof sh.countedCash === 'number' ? formatINR(sh.countedCash) : '—'}
+                            </td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">
+                              {isOpen ? (
+                                <span className="inline-flex px-2 py-0.5 rounded bg-[var(--ch-accent-soft)] text-[var(--ch-accent)] text-[10px] font-bold">
+                                  Open Shift
+                                </span>
+                              ) : (
+                                <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold font-mono-num ${varCls}`}>
+                                  {sh.varianceStatus}
+                                  {varAmt !== 0 ? ` (${varAmt > 0 ? '+' : '-'}${formatINR(Math.abs(varAmt))})` : ''}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
 
           {tab === 'staff' && (
             <div className="space-y-4">
@@ -998,6 +1127,11 @@ export function SuperAdminPortal() {
                         {Array.from({ length: rev.rating }).map((_, i) => <Star key={i} className="w-3.5 h-3.5 fill-amber-500" />)}
                       </span>
                       <span className="font-bold">{rev.title}</span>
+                      {rev.orderId && (
+                        <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--ch-accent-soft)] text-[var(--ch-accent)]">
+                          Order #{rev.orderId}
+                        </span>
+                      )}
                       <span className="text-[var(--ch-text-muted)]">· {rev.customerName} ({rev.type})</span>
                     </div>
                     <div className="flex gap-1.5">
@@ -1180,6 +1314,9 @@ export function SuperAdminPortal() {
             </div>
           )}
         </main>
+        <footer className="border-t border-[var(--ch-border)] bg-[var(--ch-surface)] px-5 py-3">
+          <FutureFusionBadge variant="compact" />
+        </footer>
       </div>
 
       {modalOpen && (

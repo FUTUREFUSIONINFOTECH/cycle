@@ -2,7 +2,7 @@ import { Language } from '../types/cyclehub';
 
 export const TRANSLATIONS = {
   en: {
-    brand: 'CycleHub',
+    brand: 'CYCLE',
     views: {
       website: 'Customer Web',
       mobile: 'Mobile App',
@@ -66,7 +66,7 @@ export const TRANSLATIONS = {
     },
   },
   ta: {
-    brand: 'CycleHub',
+    brand: 'CYCLE',
     views: {
       website: 'வெப்சைட்',
       mobile: 'மொபைல் ஆப்',

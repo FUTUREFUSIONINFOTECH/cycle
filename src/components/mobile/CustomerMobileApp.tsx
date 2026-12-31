@@ -3,6 +3,7 @@ import {
   Camera,
   Check,
   Compass,
+  Eye,
   Heart,
   Home,
   LogOut,
@@ -18,10 +19,13 @@ import {
 import { useCycleHub } from '../../context/CycleHubContext';
 import { STUDIO_IMAGES } from '../../data/assets';
 import { getTranslations } from '../../data/i18n';
-import { SERVICE_CATALOG, STORE_NAME } from '../../data/seedData';
+import { SERVICE_CATALOG } from '../../data/seedData';
 import { THEMES } from '../../data/themes';
 import { CycleCategory, Product, ServiceMode } from '../../types/cyclehub';
+import { AppBrandLogo } from '../shared/AppBrandLogo';
 import { AvatarBadge } from '../shared/AvatarBadge';
+import { FutureFusionBadge } from '../shared/FutureFusionBrand';
+import { OrderDetailView } from '../shared/OrderDetailView';
 import { SafeImage } from '../shared/SafeImage';
 import { compressImageFile, formatINR, getFinalPrice } from '../shared/format';
 
@@ -35,6 +39,7 @@ export function CustomerMobileApp() {
     cart,
     wishlist,
     orders,
+    reviews,
     services,
     theme,
     setTheme,
@@ -50,7 +55,6 @@ export function CustomerMobileApp() {
     toggleWishlist,
     placeOrder,
     addServiceBooking,
-    addReview,
   } = useCycleHub();
   const t = getTranslations(language);
 
@@ -76,10 +80,8 @@ export function CustomerMobileApp() {
   const [profPhone, setProfPhone] = useState(customerProfile.phone);
   const [profAddress, setProfAddress] = useState(customerProfile.address);
 
-  // Review state inside PDP sheet
-  const [showReview, setShowReview] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [reviewText, setReviewText] = useState('');
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const selectedOrder = orders.find((o) => o.id === selectedOrderId) ?? null;
 
   // Service booking state
   const [bikeModel, setBikeModel] = useState('');
@@ -114,10 +116,8 @@ export function CustomerMobileApp() {
   return (
     <div className="h-full w-full flex flex-col bg-[var(--ch-canvas)] text-[var(--ch-text)] relative overflow-hidden">
       {/* Compact Native-Feel App Bar */}
-      <div className="h-12 px-4 bg-[var(--ch-surface)] border-b border-[var(--ch-border)] flex items-center justify-between shrink-0">
-        <div>
-          <span className="font-display text-base font-bold tracking-tight">{STORE_NAME}</span>
-        </div>
+      <div className="h-14 px-4 bg-[var(--ch-surface)] border-b border-[var(--ch-border)] flex items-center justify-between shrink-0">
+        <AppBrandLogo variant="compact" />
         <button
           type="button"
           onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}
@@ -194,7 +194,7 @@ export function CustomerMobileApp() {
                 {approved.filter((p) => p.featured || p.group === 'accessory').slice(0, 8).map((p) => (
                   <div
                     key={p.id}
-                    onClick={() => { setSelected(p); setShowReview(false); }}
+                    onClick={() => setSelected(p)}
                     className="rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition-transform"
                   >
                     <div className="aspect-[4/3] bg-[var(--ch-surface-2)] relative">
@@ -262,7 +262,7 @@ export function CustomerMobileApp() {
 
             <div className="space-y-2.5">
               {filtered.map((p) => (
-                <div key={p.id} onClick={() => { setSelected(p); setShowReview(false); }} className="flex gap-3 p-2.5 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] cursor-pointer">
+                <div key={p.id} onClick={() => setSelected(p)} className="flex gap-3 p-2.5 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] cursor-pointer">
                   <div className="w-20 h-20 rounded-xl overflow-hidden bg-[var(--ch-surface-2)] shrink-0">
                     <SafeImage src={p.images[0]} alt={p.title} className="w-full h-full object-cover" />
                   </div>
@@ -349,7 +349,18 @@ export function CustomerMobileApp() {
               <div className="p-6 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] text-center space-y-2">
                 <div className="w-10 h-10 rounded-full bg-[var(--ch-accent-soft)] text-[var(--ch-accent)] mx-auto flex items-center justify-center"><Check className="w-5 h-5" /></div>
                 <p className="font-display font-bold">Order {orderDoneId} placed</p>
-                <button type="button" onClick={() => { setOrderDoneId(null); setTab('account'); }} className="mt-2 px-4 py-2 rounded-xl bg-[var(--ch-accent)] text-[var(--ch-accent-fg)] text-xs font-semibold cursor-pointer">View Orders</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = orderDoneId;
+                    setOrderDoneId(null);
+                    setTab('account');
+                    if (id) setSelectedOrderId(id);
+                  }}
+                  className="mt-2 px-4 py-2 rounded-xl bg-[var(--ch-accent)] text-[var(--ch-accent-fg)] text-xs font-semibold cursor-pointer"
+                >
+                  View Order
+                </button>
               </div>
             ) : cartItems.length === 0 ? (
               <div className="p-10 text-center rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] text-xs text-[var(--ch-text-muted)]">Your bag is empty</div>
@@ -557,14 +568,41 @@ export function CustomerMobileApp() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] space-y-2">
-                  <p className="text-xs font-bold">Recent orders</p>
-                  {orders.slice(0, 4).map((o) => (
-                    <div key={o.id} className="text-xs py-1.5 border-b border-[var(--ch-border)] last:border-0 flex justify-between">
-                      <div><p className="font-mono-num font-bold">{o.id}</p><p className="text-[10px] text-[var(--ch-text-muted)]">{o.channel} · {o.status}</p></div>
-                      <span className="font-mono-num font-bold">{formatINR(o.total)}</span>
-                    </div>
-                  ))}
+                <div className="p-4 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold">{language === 'ta' ? 'என் ஆர்டர்கள்' : 'My Orders'}</p>
+                    <span className="text-[10px] text-[var(--ch-text-muted)]">{orders.length} total</span>
+                  </div>
+                  <div className="divide-y divide-[var(--ch-border)]">
+                    {orders.map((o) => {
+                      const ordRev = reviews.find((r) => r.orderId === o.id);
+                      return (
+                        <div key={o.id} className="text-xs py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-mono-num font-bold">{o.id}</p>
+                              {ordRev && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 text-[9px] font-mono-num font-bold">
+                                  <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
+                                  {ordRev.rating}.0
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-[var(--ch-text-muted)] truncate">
+                              {o.status} · {formatINR(o.total)}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrderId(o.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[var(--ch-accent-soft)] text-[var(--ch-accent)] text-[10px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" /> View Order
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <button
@@ -576,6 +614,19 @@ export function CustomerMobileApp() {
                 </button>
               </>
             )}
+
+            <div className="p-3 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)]">
+              <FutureFusionBadge variant="compact" />
+            </div>
+          </div>
+        )}
+
+        {/* Mobile App Branding Footer on Non-Account Tabs */}
+        {tab !== 'account' && (
+          <div className="px-4 pb-4">
+            <div className="p-3 rounded-2xl border border-[var(--ch-border)] bg-[var(--ch-surface)]">
+              <FutureFusionBadge variant="compact" />
+            </div>
           </div>
         )}
       </div>
@@ -597,40 +648,38 @@ export function CustomerMobileApp() {
             </div>
             <p className="text-[11px] text-[var(--ch-text-muted)] leading-relaxed">{selected.description}</p>
 
-            {showReview ? (
-              <div className="p-3 rounded-xl bg-[var(--ch-surface-2)] space-y-2">
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" onClick={() => setRating(n)} className="cursor-pointer">
-                      <Star className={`w-5 h-5 ${n <= rating ? 'text-amber-500 fill-amber-500' : 'text-[var(--ch-border)]'}`} />
-                    </button>
-                  ))}
-                </div>
-                <input value={reviewText} onChange={(e) => setReviewText(e.target.value)} placeholder="Write feedback for this product..." className="w-full h-9 px-2.5 rounded-lg border border-[var(--ch-border)] bg-[var(--ch-surface)] text-xs" />
+            <div className="space-y-2 pt-2 border-t border-[var(--ch-border)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-num text-lg font-bold">{formatINR(getFinalPrice(selected.price, selected.discountPercent))}</span>
                 <button
                   type="button"
                   onClick={() => {
-                    if (!reviewText.trim()) return;
-                    addReview({ productId: selected.id, productTitle: selected.title, customerName: customerProfile.name || 'Rider', rating, title: `${rating}★ Mobile Review`, comment: reviewText.trim(), type: 'Product', verifiedPurchase: true });
-                    setReviewText('');
-                    setShowReview(false);
+                    addToCart(selected.id);
+                    setSelected(null);
+                    setTab('bag');
                   }}
-                  className="w-full h-9 rounded-lg bg-[var(--ch-accent)] text-[var(--ch-accent-fg)] text-xs font-semibold cursor-pointer"
+                  className="h-10 px-5 rounded-xl bg-[var(--ch-accent)] text-[var(--ch-accent-fg)] text-xs font-bold cursor-pointer"
                 >
-                  Submit Review
+                  Add to Bag
                 </button>
               </div>
-            ) : (
-              <div className="flex items-center justify-between pt-2 border-t border-[var(--ch-border)] gap-2">
-                <span className="font-mono-num text-lg font-bold">{formatINR(getFinalPrice(selected.price, selected.discountPercent))}</span>
-                <div className="flex gap-1.5">
-                  <button type="button" onClick={() => setShowReview(true)} className="h-10 px-3 rounded-xl border border-[var(--ch-border)] text-[11px] font-semibold cursor-pointer">Review</button>
-                  <button type="button" onClick={() => { addToCart(selected.id); setSelected(null); setTab('bag'); }} className="h-10 px-4 rounded-xl bg-[var(--ch-accent)] text-[var(--ch-accent-fg)] text-xs font-bold cursor-pointer">Add to Bag</button>
-                </div>
-              </div>
-            )}
+              <p className="text-[10px] text-[var(--ch-text-muted)] text-center">
+                {language === 'ta'
+                  ? 'டெலிவரி ஆன ஆர்டரின் View Order பக்கத்தில் ரேட்டிங் கொடுக்கலாம்.'
+                  : 'Star rating unlocks inside View Order after delivery.'}
+              </p>
+            </div>
           </div>
         </div>
+      )}
+
+      {/* Mobile View Order Bottom Sheet */}
+      {selectedOrder && (
+        <OrderDetailView
+          order={selectedOrder}
+          mode="sheet"
+          onClose={() => setSelectedOrderId(null)}
+        />
       )}
 
       {/* Fixed 5-Tab Bottom Bar */}

@@ -11,11 +11,13 @@ import {
   Language,
   Order,
   OrderStatus,
+  PosShift,
   Product,
   PurchaseRecord,
   Review,
   ServiceBooking,
   ServiceStatus,
+  ShiftVarianceStatus,
   ShopBranch,
   StaffMember,
   StockMovement,
@@ -29,7 +31,9 @@ import {
   INITIAL_BRANDS,
   INITIAL_COMPLAINTS,
   INITIAL_COUPONS,
+  INITIAL_LAST_HANDOVER_BY_BRANCH,
   INITIAL_ORDERS,
+  INITIAL_POS_SHIFTS,
   INITIAL_PRODUCTS,
   INITIAL_PURCHASES,
   INITIAL_REVIEWS,
@@ -62,6 +66,9 @@ interface PersistedState {
   compareIds: string[];
   heldBills: HeldPosBill[];
   activePosStaffId: string | null;
+  posShifts: PosShift[];
+  activePosShiftId: string | null;
+  lastHandoverByBranch: Record<string, number>;
   customerProfile: CustomerProfile;
   adminProfile: AdminProfile;
 }
@@ -84,7 +91,7 @@ const DEFAULT_ADMIN_PROFILE: AdminProfile = {
   email: 'admin@cyclehub.in',
   phone: '+91 98400 10001',
   designation: 'Managing Director',
-  companyName: 'CycleHub Retail Pvt. Ltd.',
+  companyName: 'CYCLE — Friend of Nature',
   notifyLowStock: true,
   notifyReviews: true,
   password: 'admin123',
@@ -112,6 +119,9 @@ function getDefaults(): PersistedState {
     compareIds: ['prod-rd-1', 'prod-mt-1'],
     heldBills: [],
     activePosStaffId: null,
+    posShifts: INITIAL_POS_SHIFTS,
+    activePosShiftId: null,
+    lastHandoverByBranch: INITIAL_LAST_HANDOVER_BY_BRANCH,
     customerProfile: DEFAULT_CUSTOMER_PROFILE,
     adminProfile: DEFAULT_ADMIN_PROFILE,
   };
@@ -123,6 +133,8 @@ function loadInitialState(): PersistedState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    const mergedHandover = { ...defaults.lastHandoverByBranch, ...(parsed.lastHandoverByBranch ?? {}) };
+    const mergedShifts = Array.isArray(parsed.posShifts) && parsed.posShifts.length > 0 ? parsed.posShifts : defaults.posShifts;
     return {
       ...defaults,
       ...parsed,
@@ -130,6 +142,9 @@ function loadInitialState(): PersistedState {
       branches: parsed.branches && parsed.branches.length > 0 ? parsed.branches : defaults.branches,
       brands: parsed.brands && parsed.brands.length > 0 ? parsed.brands : defaults.brands,
       staff: parsed.staff && parsed.staff.length > 0 ? parsed.staff : defaults.staff,
+      posShifts: mergedShifts,
+      activePosShiftId: parsed.activePosShiftId ?? null,
+      lastHandoverByBranch: mergedHandover,
       customerProfile: { ...defaults.customerProfile, ...(parsed.customerProfile ?? {}) },
       adminProfile: { ...defaults.adminProfile, ...(parsed.adminProfile ?? {}) },
     };
@@ -194,7 +209,9 @@ interface CycleHubContextValue extends PersistedState {
   updateStaffCredentials: (id: string, username: string, pin: string, posAccess: boolean) => void;
   updateStaffProfile: (id: string, updates: Partial<Pick<StaffMember, 'name' | 'phone' | 'email' | 'photoUrl' | 'pin'>>) => void;
   toggleStaffActive: (id: string) => void;
-  loginPosStaff: (username: string, pin: string) => { ok: boolean; error?: string; staff?: StaffMember };
+  loginPosStaff: (username: string, pin: string, openingCash?: number) => { ok: boolean; error?: string; staff?: StaffMember; shift?: PosShift };
+  ensureActivePosShift: () => PosShift | null;
+  closePosShiftAndSignOut: (countedCash: number, handoverNote?: string) => PosShift | null;
   logoutPosStaff: () => void;
 
   // Cart / Wishlist / Compare
@@ -340,7 +357,7 @@ export function CycleHubProvider({ children }: { children: React.ReactNode }) {
             email: input.email.trim(),
             phone: input.phone.trim(),
             designation: input.designation.trim() || 'Store Admin',
-            companyName: input.companyName.trim() || 'CycleHub Retail Pvt. Ltd.',
+            companyName: input.companyName.trim() || 'CYCLE — Friend of Nature',
             password: input.password.trim(),
           },
           auditLogs: pushAudit(s.auditLogs, input.name.trim(), 'Created Super Admin account', input.email.trim()),
@@ -641,24 +658,174 @@ export function CycleHubProvider({ children }: { children: React.ReactNode }) {
         }));
       },
 
-      loginPosStaff: (username, pin) => {
+      loginPosStaff: (username, pin, openingCash) => {
         const match = state.staff.find(
           (st) => st.username.toLowerCase() === username.trim().toLowerCase() && st.pin === pin.trim()
         );
         if (!match) return { ok: false, error: 'Invalid username or PIN. Check credentials in Super Admin → Staff.' };
         if (!match.active) return { ok: false, error: 'This staff account is currently inactive.' };
         if (!match.posAccess) return { ok: false, error: 'POS billing access is not enabled for this role.' };
+
+        const branch = state.branches.find((b) => b.id === match.branchId) ?? state.branches[0];
+        const prevHandover = Math.max(0, Math.round(state.lastHandoverByBranch[branch.id] ?? 0));
+        const startCash =
+          typeof openingCash === 'number' && Number.isFinite(openingCash)
+            ? Math.max(0, Math.round(openingCash))
+            : prevHandover;
+
+        const newShift: PosShift = {
+          id: `SHF-${Math.floor(1000 + Math.random() * 8999)}`,
+          branchId: branch.id,
+          branchName: branch.name,
+          staffId: match.id,
+          staffName: match.name,
+          previousHandoverCash: prevHandover,
+          openingCash: startCash,
+          cashSales: 0,
+          nonCashSales: 0,
+          billsCount: 0,
+          expectedClosingCash: startCash,
+          status: 'Open',
+          openedAt: nowLabel(),
+        };
+
         setState((s) => ({
           ...s,
           activePosStaffId: match.id,
-          auditLogs: pushAudit(s.auditLogs, match.name, 'Signed into Branch POS', match.branchName),
+          activePosShiftId: newShift.id,
+          posShifts: [newShift, ...s.posShifts],
+          auditLogs: pushAudit(
+            s.auditLogs,
+            match.name,
+            `Opened POS shift ${newShift.id}`,
+            `${match.branchName} · Opening Cash ₹${startCash.toLocaleString('en-IN')} (Prev ₹${prevHandover.toLocaleString('en-IN')})`
+          ),
         }));
-        showToast(`Welcome, ${match.name} (${match.branchName})`);
-        return { ok: true, staff: match };
+        showToast(`Shift ${newShift.id} started · Opening cash ₹${startCash.toLocaleString('en-IN')}`);
+        return { ok: true, staff: match, shift: newShift };
+      },
+
+      ensureActivePosShift: () => {
+        if (!state.activePosStaffId) return null;
+        const existingOpen = state.posShifts.find(
+          (sh) => sh.id === state.activePosShiftId && sh.status === 'Open'
+        );
+        if (existingOpen) return existingOpen;
+
+        const byStaffOpen = state.posShifts.find(
+          (sh) => sh.staffId === state.activePosStaffId && sh.status === 'Open'
+        );
+        if (byStaffOpen) {
+          setState((s) => ({ ...s, activePosShiftId: byStaffOpen.id }));
+          return byStaffOpen;
+        }
+
+        // Legacy session recovery: create a shift seamlessly so Close Shift & Sign Off always works
+        const st = state.staff.find((m) => m.id === state.activePosStaffId);
+        if (!st) return null;
+        const br = state.branches.find((b) => b.id === st.branchId) ?? state.branches[0];
+        const prevHandover = Math.max(0, Math.round(state.lastHandoverByBranch[br.id] ?? 0));
+        const recovered: PosShift = {
+          id: `SHF-${Math.floor(1000 + Math.random() * 8999)}`,
+          branchId: br.id,
+          branchName: br.name,
+          staffId: st.id,
+          staffName: st.name,
+          previousHandoverCash: prevHandover,
+          openingCash: prevHandover,
+          cashSales: 0,
+          nonCashSales: 0,
+          billsCount: 0,
+          expectedClosingCash: prevHandover,
+          status: 'Open',
+          openedAt: nowLabel(),
+        };
+        setState((s) => ({
+          ...s,
+          activePosShiftId: recovered.id,
+          posShifts: [recovered, ...s.posShifts],
+        }));
+        return recovered;
+      },
+
+      closePosShiftAndSignOut: (countedCash, handoverNote) => {
+        const cleanCounted = Math.max(0, Math.round(Number.isFinite(countedCash) ? countedCash : 0));
+        const st = state.staff.find((m) => m.id === state.activePosStaffId);
+        if (!st) {
+          setState((s) => ({ ...s, activePosStaffId: null, activePosShiftId: null }));
+          return null;
+        }
+        const br = state.branches.find((b) => b.id === st.branchId) ?? state.branches[0];
+        const openShift =
+          state.posShifts.find((sh) => sh.id === state.activePosShiftId && sh.status === 'Open') ??
+          state.posShifts.find((sh) => sh.staffId === st.id && sh.status === 'Open');
+
+        const basePrev = Math.max(0, Math.round(state.lastHandoverByBranch[br.id] ?? 0));
+        const targetShift: PosShift = openShift ?? {
+          id: `SHF-${Math.floor(1000 + Math.random() * 8999)}`,
+          branchId: br.id,
+          branchName: br.name,
+          staffId: st.id,
+          staffName: st.name,
+          previousHandoverCash: basePrev,
+          openingCash: basePrev,
+          cashSales: 0,
+          nonCashSales: 0,
+          billsCount: 0,
+          expectedClosingCash: basePrev,
+          status: 'Open',
+          openedAt: nowLabel(),
+        };
+
+        const variance = cleanCounted - targetShift.expectedClosingCash;
+        const varianceStatus: ShiftVarianceStatus =
+          variance === 0 ? 'Matched' : variance > 0 ? 'Surplus' : 'Shortage';
+
+        const closedShift: PosShift = {
+          ...targetShift,
+          countedCash: cleanCounted,
+          variance,
+          varianceStatus,
+          handoverNote: handoverNote?.trim() || undefined,
+          status: 'Closed',
+          closedAt: nowLabel(),
+        };
+
+        setState((s) => {
+          const exists = s.posShifts.some((sh) => sh.id === closedShift.id);
+          const nextShifts = exists
+            ? s.posShifts.map((sh) => (sh.id === closedShift.id ? closedShift : sh))
+            : [closedShift, ...s.posShifts];
+          return {
+            ...s,
+            posShifts: nextShifts,
+            lastHandoverByBranch: {
+              ...s.lastHandoverByBranch,
+              [closedShift.branchId]: cleanCounted,
+            },
+            activePosStaffId: null,
+            activePosShiftId: null,
+            auditLogs: pushAudit(
+              s.auditLogs,
+              st.name,
+              `Closed POS shift ${closedShift.id} (${varianceStatus})`,
+              `${closedShift.branchName} · Expected ₹${closedShift.expectedClosingCash.toLocaleString('en-IN')} · Handover ₹${cleanCounted.toLocaleString('en-IN')}`
+            ),
+          };
+        });
+
+        const diffLabel =
+          variance === 0
+            ? 'Matched'
+            : variance > 0
+              ? `Surplus +₹${variance.toLocaleString('en-IN')}`
+              : `Shortage -₹${Math.abs(variance).toLocaleString('en-IN')}`;
+        showToast(`Shift ${closedShift.id} closed (${diffLabel}) & signed off`);
+        return closedShift;
       },
 
       logoutPosStaff: () => {
-        setState((s) => ({ ...s, activePosStaffId: null }));
+        setState((s) => ({ ...s, activePosStaffId: null, activePosShiftId: null }));
         showToast('Signed out of POS terminal');
       },
 
@@ -739,11 +906,60 @@ export function CycleHubProvider({ children }: { children: React.ReactNode }) {
             });
             return { ...p, branchStock: nextBs, stock: totalStockFromBranches(nextBs) };
           });
+          let nextPosShifts = s.posShifts;
+          let nextActiveShiftId = s.activePosShiftId;
+          if (order.channel === 'POS') {
+            const cashAdded =
+              typeof order.cashCollected === 'number' && Number.isFinite(order.cashCollected)
+                ? Math.max(0, Math.min(order.total, Math.round(order.cashCollected)))
+                : order.paymentMethod === 'Cash'
+                  ? order.total
+                  : 0;
+            const nonCashAdded = Math.max(0, order.total - cashAdded);
+
+            const targetShiftIdx = s.posShifts.findIndex(
+              (sh) => sh.status === 'Open' && (sh.id === s.activePosShiftId || sh.staffId === s.activePosStaffId)
+            );
+            if (targetShiftIdx >= 0) {
+              const cur = s.posShifts[targetShiftIdx];
+              const updatedShift: PosShift = {
+                ...cur,
+                cashSales: cur.cashSales + cashAdded,
+                nonCashSales: cur.nonCashSales + nonCashAdded,
+                billsCount: cur.billsCount + 1,
+                expectedClosingCash: cur.openingCash + cur.cashSales + cashAdded,
+              };
+              nextPosShifts = s.posShifts.map((sh, i) => (i === targetShiftIdx ? updatedShift : sh));
+              nextActiveShiftId = updatedShift.id;
+            } else if (s.activePosStaffId) {
+              // Legacy session without an open shift: auto-open one so drawer cash increments live
+              const prevHandover = Math.max(0, Math.round(s.lastHandoverByBranch[order.branchId] ?? 0));
+              const autoShift: PosShift = {
+                id: `SHF-${Math.floor(1000 + Math.random() * 8999)}`,
+                branchId: order.branchId,
+                branchName: order.branchName,
+                staffId: s.activePosStaffId,
+                staffName: order.cashierName ?? 'Cashier',
+                previousHandoverCash: prevHandover,
+                openingCash: prevHandover,
+                cashSales: cashAdded,
+                nonCashSales: nonCashAdded,
+                billsCount: 1,
+                expectedClosingCash: prevHandover + cashAdded,
+                status: 'Open',
+                openedAt: nowLabel(),
+              };
+              nextPosShifts = [autoShift, ...s.posShifts];
+              nextActiveShiftId = autoShift.id;
+            }
+          }
           return {
             ...s,
             products: nextProducts,
             stockMovements: [...nextMoves, ...s.stockMovements].slice(0, 100),
             orders: [order, ...s.orders],
+            posShifts: nextPosShifts,
+            activePosShiftId: nextActiveShiftId,
             cart: order.channel === 'POS' ? s.cart : [],
             auditLogs: pushAudit(s.auditLogs, order.cashierName ?? order.channel, `Completed ${order.channel} order`, `${order.id} · ₹${order.total.toLocaleString('en-IN')}`),
           };
@@ -807,7 +1023,12 @@ export function CycleHubProvider({ children }: { children: React.ReactNode }) {
             ...s,
             reviews: [review, ...s.reviews],
             products: nextProducts,
-            auditLogs: pushAudit(s.auditLogs, review.customerName, 'Submitted customer review', `${review.productTitle} (${review.rating}★)`),
+            auditLogs: pushAudit(
+              s.auditLogs,
+              review.customerName,
+              'Submitted customer review',
+              `${review.orderId ? `${review.orderId} · ` : ''}${review.productTitle} (${review.rating}★)`
+            ),
           };
         });
         showToast('Thank you! Review published & sent to Super Admin');
@@ -865,7 +1086,7 @@ export function CycleHubProvider({ children }: { children: React.ReactNode }) {
       resetDemoData: () => {
         localStorage.removeItem(STORAGE_KEY);
         setState(getDefaults());
-        showToast('CycleHub demo data reset to fresh defaults');
+        showToast('CYCLE demo data reset to fresh defaults');
       },
     }),
     [state, toast]

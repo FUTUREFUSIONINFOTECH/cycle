@@ -3,7 +3,9 @@ import { Columns2, Globe, Monitor, ShieldCheck, Smartphone, Store } from 'lucide
 import { CycleHubProvider, useCycleHub } from './context/CycleHubContext';
 import { getTranslations } from './data/i18n';
 import { WorkspaceView } from './types/cyclehub';
+import { AppBrandLogo } from './components/shared/AppBrandLogo';
 import { DesktopMonitorFrame, MobilePhoneFrame } from './components/shared/DeviceFrames';
+import { FutureFusionBadge } from './components/shared/FutureFusionBrand';
 import { ThemePicker } from './components/shared/ThemePicker';
 import { CustomerWebsite } from './components/customer/CustomerWebsite';
 import { CustomerMobileApp } from './components/mobile/CustomerMobileApp';
@@ -28,11 +30,9 @@ function CycleHubWorkspace() {
   return (
     <div className="min-h-screen bg-[var(--ch-stage)] text-[var(--ch-text)] flex flex-col">
       {/* Studio Workspace Control Bar */}
-      <header className="sticky top-0 z-40 h-14 px-4 sm:px-6 bg-[var(--ch-surface)]/95 backdrop-blur border-b border-[var(--ch-border)] flex items-center justify-between gap-4">
-        {/* Wordmark */}
-        <div className="font-display text-lg font-bold tracking-tight text-[var(--ch-text)] whitespace-nowrap shrink-0">
-          {t.brand}
-        </div>
+      <header className="sticky top-0 z-40 h-16 px-4 sm:px-6 bg-[var(--ch-surface)]/95 backdrop-blur border-b border-[var(--ch-border)] flex items-center justify-between gap-4">
+        {/* Brand Logo & Wordmark */}
+        <AppBrandLogo variant="compact" className="whitespace-nowrap shrink-0" />
 
         {/* Interface Mode Switcher */}
         <nav className="flex items-center gap-1 p-1 rounded-xl bg-[var(--ch-surface-2)] border border-[var(--ch-border)] overflow-x-auto no-scrollbar">
@@ -77,7 +77,7 @@ function CycleHubWorkspace() {
         {view === 'website' && (
           <DesktopMonitorFrame
             url="https://cyclehub.in"
-            label="CycleHub Customer Marketplace"
+            label="CYCLE Customer Marketplace"
             expanded={expanded}
             onToggleExpand={() => setExpanded((v) => !v)}
           >
@@ -94,7 +94,7 @@ function CycleHubWorkspace() {
         {view === 'admin' && (
           <DesktopMonitorFrame
             url="https://admin.cyclehub.in"
-            label="CycleHub Super Admin Portal"
+            label="CYCLE Super Admin Portal"
             expanded={expanded}
             onToggleExpand={() => setExpanded((v) => !v)}
           >
@@ -105,7 +105,7 @@ function CycleHubWorkspace() {
         {view === 'seller' && (
           <DesktopMonitorFrame
             url="https://pos.cyclehub.in"
-            label="CycleHub Seller & POS"
+            label="CYCLE Seller & POS"
             expanded={expanded}
             onToggleExpand={() => setExpanded((v) => !v)}
           >
@@ -118,7 +118,7 @@ function CycleHubWorkspace() {
             <div className="w-full xl:col-span-8">
               <DesktopMonitorFrame
                 url="https://cyclehub.in"
-                label="CycleHub Web"
+                label="CYCLE Web"
                 compact
                 expanded={false}
                 onToggleExpand={() => {
@@ -137,6 +137,13 @@ function CycleHubWorkspace() {
           </div>
         )}
       </main>
+
+      {/* Main Demo Footer with Future Fusion Info Tech Logo & Clickable Contact Links */}
+      <footer className="bg-[var(--ch-surface)] border-t border-[var(--ch-border)] px-4 sm:px-6 py-3.5 mt-auto">
+        <div className="max-w-[1220px] mx-auto">
+          <FutureFusionBadge variant="footer" />
+        </div>
+      </footer>
 
       {/* Live Toast Feedback */}
       {toast && (

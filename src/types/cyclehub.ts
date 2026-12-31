@@ -179,6 +179,7 @@ export interface Order {
   fulfillment: 'Home Delivery' | 'Store Pickup';
   paymentMethod: 'UPI' | 'Online Card' | 'Cash on Delivery' | 'EMI' | 'Cash' | 'Split Tender';
   paymentStatus: 'Paid' | 'Pending COD' | 'Refunded';
+  cashCollected?: number; // Actual cash put into drawer (Cash or Split Tender cash part)
   cashierName?: string;
   couponCode?: string;
   subtotal: number;
@@ -224,6 +225,7 @@ export interface ServiceBooking {
 
 export interface Review {
   id: string;
+  orderId?: string;
   productId?: string;
   productTitle: string;
   customerName: string;
@@ -325,4 +327,27 @@ export interface HeldPosBill {
   customerPhone: string;
   items: { productId: string; qty: number }[];
   heldAt: string;
+}
+
+export type ShiftVarianceStatus = 'Matched' | 'Surplus' | 'Shortage';
+
+export interface PosShift {
+  id: string;
+  branchId: string;
+  branchName: string;
+  staffId: string;
+  staffName: string;
+  previousHandoverCash: number;
+  openingCash: number;
+  cashSales: number;
+  nonCashSales: number;
+  billsCount: number;
+  expectedClosingCash: number;
+  countedCash?: number;
+  variance?: number;
+  varianceStatus?: ShiftVarianceStatus;
+  handoverNote?: string;
+  status: 'Open' | 'Closed';
+  openedAt: string;
+  closedAt?: string;
 }

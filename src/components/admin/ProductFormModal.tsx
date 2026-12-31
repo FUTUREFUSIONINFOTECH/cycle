@@ -49,7 +49,7 @@ export function ProductFormModal({ initial, brands, branches, onClose, onSave }:
   const [color, setColor] = useState(initial?.specs.color ?? 'Matte Forest');
   const [warrantyMonths, setWarrantyMonths] = useState(String(initial?.warrantyMonths ?? 24));
   const [description, setDescription] = useState(
-    initial?.description ?? 'Standard non-electric product inspected by CycleHub workshop team prior to sale.'
+    initial?.description ?? 'Standard non-electric product inspected by CYCLE workshop team prior to sale.'
   );
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>(initial?.verificationStatus ?? 'Approved');
 

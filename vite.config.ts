@@ -9,13 +9,8 @@ export default defineConfig(() => {
   const rootDir = process.cwd();
 
   return {
-    // GitHub Pages repository path: /cycle/
-    // Local development uses Vite's normal root path.
-    base: process.env.VITE_BASE_PATH || (
-      process.env.NODE_ENV === 'production'
-        ? '/cycle/'
-        : '/'
-    ),
+    // Default to root path '/' for AI Studio hosting; override with VITE_BASE_PATH (e.g. '/cycle/') for subpath deploys.
+    base: process.env.VITE_BASE_PATH || '/',
 
     plugins: [
       react(),
@@ -80,6 +75,9 @@ export default defineConfig(() => {
     },
 
     server: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true as const,
       // Preserve AI Studio HMR configuration.
       hmr: process.env.DISABLE_HMR !== 'true',
 

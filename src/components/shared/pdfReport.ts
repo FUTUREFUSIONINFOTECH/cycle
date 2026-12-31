@@ -1,5 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { Order, PurchaseRecord, ShopBranch } from '../../types/cyclehub';
+import { APP_BRAND } from './AppBrandLogo';
+import { FUTURE_FUSION } from './FutureFusionBrand';
 
 interface ReportPayload {
   branchLabel: string;
@@ -8,10 +10,30 @@ interface ReportPayload {
   branches: ShopBranch[];
 }
 
-export function downloadBusinessReportPdf({ branchLabel, orders, purchases, branches }: ReportPayload) {
+async function loadImageDataUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function downloadBusinessReportPdf({ branchLabel, orders, purchases, branches }: ReportPayload) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const fmt = (n: number) => `Rs. ${Math.round(n).toLocaleString('en-IN')}`;
+  const [appLogoDataUrl, partnerLogoDataUrl] = await Promise.all([
+    loadImageDataUrl(APP_BRAND.logoSrc),
+    loadImageDataUrl(FUTURE_FUSION.logoSrc),
+  ]);
 
   const totalSales = orders.reduce((s, o) => s + o.total, 0);
   const onlineSales = orders.filter((o) => o.channel !== 'POS').reduce((s, o) => s + o.total, 0);
@@ -23,20 +45,26 @@ export function downloadBusinessReportPdf({ branchLabel, orders, purchases, bran
   );
   const grossProfit = Math.max(0, totalSales - totalCogs);
 
-  // Header Band
+  // Header Band with CYCLE App Logo
   doc.setFillColor(15, 95, 60);
-  doc.rect(0, 0, pageWidth, 82, 'F');
+  doc.rect(0, 0, pageWidth, 104, 'F');
+  if (appLogoDataUrl) {
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(40, 14, 76, 76, 10, 10, 'F');
+    doc.addImage(appLogoDataUrl, 'JPEG', 44, 18, 68, 68);
+  }
+  const titleX = appLogoDataUrl ? 132 : 40;
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
-  doc.text('CycleHub — Sales & Purchase Report', 40, 42);
+  doc.text(`${APP_BRAND.name} — Sales & Purchase Report`, titleX, 49);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.text(`Scope: ${branchLabel}   |   Generated: ${new Date().toLocaleString('en-IN')}`, 40, 62);
+  doc.setFontSize(9.5);
+  doc.text(`${APP_BRAND.tagline}   |   Scope: ${branchLabel}   |   Generated: ${new Date().toLocaleString('en-IN')}`, titleX, 70);
 
   // KPI Summary Strip
   doc.setTextColor(20, 28, 23);
-  let y = 112;
+  let y = 128;
   const kpis = [
     ['Total Sales', fmt(totalSales)],
     ['Total Purchases', fmt(totalPurchases)],
@@ -110,7 +138,7 @@ export function downloadBusinessReportPdf({ branchLabel, orders, purchases, bran
 
   doc.setFont('helvetica', 'normal');
   purchases.slice(0, 10).forEach((p) => {
-    if (y > 760) {
+    if (y > 740) {
       doc.addPage();
       y = 50;
     }
@@ -127,7 +155,7 @@ export function downloadBusinessReportPdf({ branchLabel, orders, purchases, bran
 
   // Sales Ledger
   y += 24;
-  if (y > 680) {
+  if (y > 660) {
     doc.addPage();
     y = 50;
   }
@@ -148,7 +176,7 @@ export function downloadBusinessReportPdf({ branchLabel, orders, purchases, bran
 
   doc.setFont('helvetica', 'normal');
   orders.slice(0, 14).forEach((o) => {
-    if (y > 760) {
+    if (y > 740) {
       doc.addPage();
       y = 50;
     }
@@ -163,10 +191,30 @@ export function downloadBusinessReportPdf({ branchLabel, orders, purchases, bran
     y += 21;
   });
 
-  // Footer
-  doc.setFontSize(8);
-  doc.setTextColor(120, 128, 122);
-  doc.text('CycleHub Retail Platform — Automated Management Report (Standard Non-Electric Catalog)', 40, 810);
+  // Branded Footer with Clickable Links on last page
+  doc.setDrawColor(210, 218, 212);
+  doc.line(40, 785, pageWidth - 40, 785);
+  if (partnerLogoDataUrl) {
+    doc.addImage(partnerLogoDataUrl, 'JPEG', 40, 792, 68, 22);
+  }
+  const textX = partnerLogoDataUrl ? 118 : 40;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(30, 41, 59);
+  doc.text(`Powered by ${FUTURE_FUSION.name}`, textX, 802);
 
-  doc.save(`CycleHub_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(29, 78, 216);
+  doc.textWithLink(FUTURE_FUSION.phone, textX, 814, { url: FUTURE_FUSION.phoneHref });
+  doc.setTextColor(120, 128, 122);
+  doc.text('  |  ', textX + 68, 814);
+  doc.setTextColor(29, 78, 216);
+  doc.textWithLink(FUTURE_FUSION.email, textX + 82, 814, { url: FUTURE_FUSION.emailHref });
+  doc.setTextColor(120, 128, 122);
+  doc.text('  |  ', textX + 225, 814);
+  doc.setTextColor(29, 78, 216);
+  doc.textWithLink(FUTURE_FUSION.website, textX + 239, 814, { url: FUTURE_FUSION.websiteHref });
+
+  doc.save(`CYCLE_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
